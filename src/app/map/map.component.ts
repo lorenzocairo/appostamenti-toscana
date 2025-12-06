@@ -13,6 +13,9 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   private userMarker?: L.Marker;
   private markersLayer?: L.LayerGroup;
   private moveEndTimeout?: number;
+  private colombacciIcon?: L.DivIcon;
+  private minutaSelvaggina?: L.DivIcon;
+  private acquaticiIcon?: L.DivIcon;
 
   ngOnInit(): void {
     // Fix for default marker icon issue with Webpack
@@ -30,6 +33,34 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
       shadowSize: [41, 41]
     });
     L.Marker.prototype.options.icon = iconDefault;
+
+    // Create custom icons for different tipologie
+    // Colombacci - Blue circle
+    this.colombacciIcon = L.divIcon({
+      className: 'custom-marker',
+      html: '<div style="background-color: #2196F3; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.5);"></div>',
+      iconSize: [12, 12],
+      iconAnchor: [6, 6],
+      popupAnchor: [0, -6]
+    });
+
+    // Minuta selvaggina - Red square
+    this.minutaSelvaggina = L.divIcon({
+      className: 'custom-marker',
+      html: '<div style="background-color: #F44336; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.5);"></div>',
+      iconSize: [12, 12],
+      iconAnchor: [6, 6],
+      popupAnchor: [0, -6]
+    });
+
+    // Acquatici - Green triangle
+    this.acquaticiIcon = L.divIcon({
+      className: 'custom-marker',
+      html: '<div style="width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 14px solid #4CAF50; filter: drop-shadow(0 0 2px rgba(0,0,0,0.5));"></div>',
+      iconSize: [16, 14],
+      iconAnchor: [8, 14],
+      popupAnchor: [0, -14]
+    });
   }
 
   ngAfterViewInit(): void {
@@ -123,9 +154,19 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Add only visible markers to the map
     visibleMarkers.forEach(marker => {
-      L.marker([marker.lat, marker.lon])
-        .addTo(this.markersLayer!)
-        .bindPopup(marker.tabella_rt);
+      // Select icon based on tipologia
+      let icon: L.DivIcon | undefined;
+      if (marker.tipologia === 'colombacci') {
+        icon = this.colombacciIcon;
+      } else if (marker.tipologia === 'minuta selvaggina') {
+        icon = this.minutaSelvaggina;
+      } else if (marker.tipologia === 'acquatici') {
+        icon = this.acquaticiIcon;
+      }
+
+      const leafletMarker = L.marker([marker.lat, marker.lon], { icon });
+      leafletMarker.addTo(this.markersLayer!);
+      leafletMarker.bindPopup(`${marker.tabella_rt}<br><small>${marker.tipologia}</small>`);
     });
 
     console.log(`Loaded ${visibleMarkers.length} of ${APPOSTAMENTI_DATA.length} appostamenti (visible in viewport, zoom: ${zoom})`);

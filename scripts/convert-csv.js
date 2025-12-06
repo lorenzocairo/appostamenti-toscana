@@ -14,6 +14,7 @@ const markers = dataLines.map(line => {
   const parts = line.split(',');
   return {
     tabella_rt: parts[2],
+    tipologia: parts[3],
     lat: parseFloat(parts[6]),
     lon: parseFloat(parts[5])
   };
@@ -24,6 +25,7 @@ const tsContent = `// Auto-generated from appostamenti.csv
 
 export interface AppostamentoMarker {
   tabella_rt: string;
+  tipologia: string;
   lat: number;
   lon: number;
 }
