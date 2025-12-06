@@ -1,0 +1,152 @@
+import { Component, OnInit, OnDestroy, AfterViewInit } from '@angular/core';
+import * as L from 'leaflet';
+
+@Component({
+  selector: 'app-map',
+  imports: [],
+  templateUrl: './map.component.html',
+  styleUrl: './map.component.css'
+})
+export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
+  private map?: L.Map;
+  private userMarker?: L.Marker;
+
+  ngOnInit(): void {
+    // Fix for default marker icon issue with Webpack
+    const iconRetinaUrl = 'assets/marker-icon-2x.png';
+    const iconUrl = 'assets/marker-icon.png';
+    const shadowUrl = 'assets/marker-shadow.png';
+    const iconDefault = L.icon({
+      iconRetinaUrl,
+      iconUrl,
+      shadowUrl,
+      iconSize: [25, 41],
+      iconAnchor: [12, 41],
+      popupAnchor: [1, -34],
+      tooltipAnchor: [16, -28],
+      shadowSize: [41, 41]
+    });
+    L.Marker.prototype.options.icon = iconDefault;
+  }
+
+  ngAfterViewInit(): void {
+    this.initMap();
+  }
+
+  ngOnDestroy(): void {
+    if (this.map) {
+      this.map.remove();
+    }
+  }
+
+  private initMap(): void {
+    // Initialize map centered on Italy (default fallback)
+    this.map = L.map('map', {
+      center: [42.5, 12.5], // Coordinates for center of Italy
+      zoom: 6,
+      preferCanvas: false
+    });
+
+    // Add OpenStreetMap tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      minZoom: 3,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(this.map);
+
+    // Fix for tile rendering issues
+    setTimeout(() => {
+      if (this.map) {
+        this.map.invalidateSize();
+      }
+    }, 100);
+
+    // Add custom locate button
+    this.addLocateControl();
+
+    // Try to get user's location
+    this.getUserLocation();
+  }
+
+  private addLocateControl(): void {
+    if (!this.map) return;
+
+    const LocateControl = L.Control.extend({
+      options: {
+        position: 'topleft'
+      },
+
+      onAdd: () => {
+        const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-custom');
+
+        container.innerHTML = `
+          <a href="#" title="Mostra la tua posizione" role="button" aria-label="Mostra la tua posizione">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </a>
+        `;
+
+        container.style.backgroundColor = 'white';
+        container.style.width = '30px';
+        container.style.height = '30px';
+        container.style.cursor = 'pointer';
+        container.style.display = 'flex';
+        container.style.alignItems = 'center';
+        container.style.justifyContent = 'center';
+
+        container.onclick = (e) => {
+          e.preventDefault();
+          this.locateUser();
+        };
+
+        return container;
+      }
+    });
+
+    this.map.addControl(new LocateControl());
+  }
+
+  private locateUser(): void {
+    this.getUserLocation();
+  }
+
+  private getUserLocation(): void {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+
+          if (this.map) {
+            // Center map on user's location
+            this.map.setView([lat, lng], 13);
+
+            // Remove existing marker if present
+            if (this.userMarker) {
+              this.map.removeLayer(this.userMarker);
+            }
+
+            // Add a marker at user's location
+            this.userMarker = L.marker([lat, lng])
+              .addTo(this.map)
+              .bindPopup('La tua posizione')
+              .openPopup();
+          }
+        },
+        (error) => {
+          console.warn('Geolocation error:', error.message);
+          alert('Impossibile ottenere la tua posizione. Assicurati di aver dato i permessi di geolocalizzazione.');
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 5000,
+          maximumAge: 0
+        }
+      );
+    } else {
+      alert('Il tuo browser non supporta la geolocalizzazione.');
+    }
+  }
+}
