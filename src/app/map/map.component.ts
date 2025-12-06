@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy, AfterViewInit } from '@angular/core';
 import * as L from 'leaflet';
+import { APPOSTAMENTI_DATA } from '../data/appostamenti.data';
 
 @Component({
   selector: 'app-map',
@@ -10,6 +11,8 @@ import * as L from 'leaflet';
 export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   private map?: L.Map;
   private userMarker?: L.Marker;
+  private markersLayer?: L.LayerGroup;
+  private moveEndTimeout?: number;
 
   ngOnInit(): void {
     // Fix for default marker icon issue with Webpack
@@ -34,6 +37,9 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.moveEndTimeout) {
+      clearTimeout(this.moveEndTimeout);
+    }
     if (this.map) {
       this.map.remove();
     }
@@ -61,11 +67,68 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     }, 100);
 
+    // Add scale control (km)
+    L.control.scale({
+      position: 'bottomleft',
+      metric: true,
+      imperial: false
+    }).addTo(this.map);
+
     // Add custom locate button
     this.addLocateControl();
 
     // Try to get user's location
     this.getUserLocation();
+
+    // Initialize markers layer
+    this.markersLayer = L.layerGroup().addTo(this.map);
+
+    // Load and display markers from CSV (viewport-based)
+    this.loadVisibleAppostamenti();
+
+    // Add listener for map movement with debouncing
+    this.map.on('moveend', () => {
+      if (this.moveEndTimeout) {
+        clearTimeout(this.moveEndTimeout);
+      }
+      this.moveEndTimeout = window.setTimeout(() => {
+        this.loadVisibleAppostamenti();
+      }, 300); // 300ms debounce delay
+    });
+  }
+
+  private loadVisibleAppostamenti(): void {
+    if (!this.map || !this.markersLayer) return;
+
+    // Clear existing markers
+    this.markersLayer.clearLayers();
+
+    // Get current zoom level
+    const zoom = this.map.getZoom();
+
+    // Only show markers if zoomed in enough (roughly 2km scale or less)
+    // This corresponds to zoom level 13 or higher
+    if (zoom < 13) {
+      console.log(`Zoom level ${zoom} too low - markers hidden (zoom to 13+ to see markers)`);
+      return;
+    }
+
+    // Get current map bounds
+    const mapBounds = this.map.getBounds();
+
+    // Filter markers within visible bounds
+    const visibleMarkers = APPOSTAMENTI_DATA.filter(marker =>
+      mapBounds.contains([marker.lat, marker.lon])
+    );
+
+    // Add only visible markers to the map
+    visibleMarkers.forEach(marker => {
+      L.marker([marker.lat, marker.lon])
+        .addTo(this.markersLayer!)
+        .bindPopup(marker.tabella_rt);
+    });
+
+    console.log(`Loaded ${visibleMarkers.length} of ${APPOSTAMENTI_DATA.length} appostamenti (visible in viewport, zoom: ${zoom})`);
   }
 
   private addLocateControl(): void {
