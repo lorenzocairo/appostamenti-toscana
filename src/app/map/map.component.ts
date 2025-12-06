@@ -1,6 +1,6 @@
-import { Component, OnInit, OnDestroy, AfterViewInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, AfterViewInit, inject } from '@angular/core';
 import * as L from 'leaflet';
-import { APPOSTAMENTI_DATA } from '../data/appostamenti.data';
+import { SupabaseService, Appostamento } from '../services/supabase.service';
 
 @Component({
   selector: 'app-map',
@@ -9,6 +9,7 @@ import { APPOSTAMENTI_DATA } from '../data/appostamenti.data';
   styleUrl: './map.component.css'
 })
 export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
+  private supabaseService = inject(SupabaseService);
   private map?: L.Map;
   private userMarker?: L.Marker;
   private markersLayer?: L.LayerGroup;
@@ -16,6 +17,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   private colombacciIcon?: L.DivIcon;
   private minutaSelvaggina?: L.DivIcon;
   private acquaticiIcon?: L.DivIcon;
+  private isLoading = false;
 
   ngOnInit(): void {
     // Fix for default marker icon issue with Webpack
@@ -128,8 +130,8 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private loadVisibleAppostamenti(): void {
-    if (!this.map || !this.markersLayer) return;
+  private async loadVisibleAppostamenti(): Promise<void> {
+    if (!this.map || !this.markersLayer || this.isLoading) return;
 
     // Clear existing markers
     this.markersLayer.clearLayers();
@@ -146,30 +148,42 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Get current map bounds
     const mapBounds = this.map.getBounds();
+    const bounds = {
+      north: mapBounds.getNorth(),
+      south: mapBounds.getSouth(),
+      east: mapBounds.getEast(),
+      west: mapBounds.getWest()
+    };
 
-    // Filter markers within visible bounds
-    const visibleMarkers = APPOSTAMENTI_DATA.filter(marker =>
-      mapBounds.contains([marker.lat, marker.lon])
-    );
+    try {
+      this.isLoading = true;
 
-    // Add only visible markers to the map
-    visibleMarkers.forEach(marker => {
-      // Select icon based on tipologia
-      let icon: L.DivIcon | undefined;
-      if (marker.tipologia === 'colombacci') {
-        icon = this.colombacciIcon;
-      } else if (marker.tipologia === 'minuta selvaggina') {
-        icon = this.minutaSelvaggina;
-      } else if (marker.tipologia === 'acquatici') {
-        icon = this.acquaticiIcon;
-      }
+      // Fetch appostamenti from Supabase within the visible bounds
+      const visibleMarkers = await this.supabaseService.getAppostamentiInBounds(bounds);
 
-      const leafletMarker = L.marker([marker.lat, marker.lon], { icon });
-      leafletMarker.addTo(this.markersLayer!);
-      leafletMarker.bindPopup(`${marker.tabella_rt}<br><small>${marker.tipologia}</small>`);
-    });
+      // Add only visible markers to the map
+      visibleMarkers.forEach((marker: Appostamento) => {
+        // Select icon based on tipologia
+        let icon: L.DivIcon | undefined;
+        if (marker.tipologia === 'colombacci') {
+          icon = this.colombacciIcon;
+        } else if (marker.tipologia === 'minuta selvaggina') {
+          icon = this.minutaSelvaggina;
+        } else if (marker.tipologia === 'acquatici') {
+          icon = this.acquaticiIcon;
+        }
 
-    console.log(`Loaded ${visibleMarkers.length} of ${APPOSTAMENTI_DATA.length} appostamenti (visible in viewport, zoom: ${zoom})`);
+        const leafletMarker = L.marker([marker.lat, marker.lon], { icon });
+        leafletMarker.addTo(this.markersLayer!);
+        leafletMarker.bindPopup(`${marker.tabella_rt}<br><small>${marker.tipologia}</small>`);
+      });
+
+      console.log(`Loaded ${visibleMarkers.length} appostamenti from Supabase (visible in viewport, zoom: ${zoom})`);
+    } catch (error) {
+      console.error('Error loading appostamenti:', error);
+    } finally {
+      this.isLoading = false;
+    }
   }
 
   private addLocateControl(): void {
