@@ -1,0 +1,128 @@
+<div class="admin-container">
+  <div style="display: flex; justify-content: center;">
+    <h1>Dashboard Amministratore</h1>
+  </div>
+
+  <div class="admin-content">
+    @if (successMessage) {
+      <div class="alert alert-success">
+        {{ successMessage }}
+      </div>
+    }
+
+    @if (errorMessage) {
+      <div class="alert alert-error">
+        {{ errorMessage }}
+      </div>
+    }
+
+    <div class="tabs">
+      <button
+        class="tab"
+        [class.active]="activeTab === 'pending'"
+        (click)="activeTab = 'pending'">
+        Utenti in Attesa ({{ pendingUsers.length }})
+      </button>
+      <button
+        class="tab"
+        [class.active]="activeTab === 'all'"
+        (click)="activeTab = 'all'">
+        Tutti gli Utenti ({{ allUsers.length }})
+      </button>
+    </div>
+
+    @if (isLoading) {
+      <div class="loading">
+        <div class="spinner"></div>
+        <p>Caricamento utenti...</p>
+      </div>
+    } @else {
+      @if (activeTab === 'pending') {
+        <div class="users-section">
+          <h2>Utenti in Attesa di Approvazione</h2>
+
+          @if (pendingUsers.length === 0) {
+            <div class="empty-state">
+              <p>Nessun utente in attesa di approvazione</p>
+            </div>
+          } @else {
+            <div class="users-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Nome</th>
+                    <th>Data Registrazione</th>
+                    <th>Azioni</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (user of pendingUsers; track user.id) {
+                    <tr>
+                      <td>{{ user.email }}</td>
+                      <td>{{ user.full_name || '-' }}</td>
+                      <td>{{ formatDate(user.created_at) }}</td>
+                      <td class="actions">
+                        <button
+                          (click)="approveUser(user.id, user.email)"
+                          class="btn-approve">
+                          Approva
+                        </button>
+                        <button
+                          (click)="rejectUser(user.id, user.email)"
+                          class="btn-reject">
+                          Rifiuta
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      @if (activeTab === 'all') {
+        <div class="users-section">
+          <h2>Tutti gli Utenti</h2>
+
+          <div class="users-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>Nome</th>
+                  <th>Ruolo</th>
+                  <th>Stato</th>
+                  <th>Data Registrazione</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of allUsers; track user.id) {
+                  <tr>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.full_name || '-' }}</td>
+                    <td>
+                      <span class="badge" [ngClass]="getRoleBadgeClass(user.role)">
+                        {{ user.role }}
+                      </span>
+                    </td>
+                    <td>
+                      @if (user.approved) {
+                        <span class="status-approved">✓ Approvato</span>
+                      } @else {
+                        <span class="status-pending">⏳ In attesa</span>
+                      }
+                    </td>
+                    <td>{{ formatDate(user.created_at) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

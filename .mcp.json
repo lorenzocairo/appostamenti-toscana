@@ -1,0 +1,32 @@
+{
+    "mcpServers": {
+        "supabase": {
+            "type": "http",
+            "url": "https://mcp.supabase.com/mcp?project_ref=epvwzcfecoblatfqmpzz",
+            "headers": {
+                "Authorization": "Bearer sbp_bed14f2579273508b7df213dc0267bd2e5c99922"
+            }
+        },
+        "angular-cli": {
+            "command": "cmd",
+            "args": [
+                "/c",
+                "npx",
+                "-y",
+                "@angular/cli",
+                "mcp"
+            ]
+        },
+        "ngm-dev-blocks": {
+            "command": "cmd",
+            "args": [
+                "/c",
+                "npx",
+                "-y",
+                "@ngm-dev/cli",
+                "mcp",
+                "."
+            ]
+        }
+    }
+}

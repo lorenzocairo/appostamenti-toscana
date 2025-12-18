@@ -5,3 +5,9 @@
   margin: 0;
   padding: 0;
 }
+
+.with-header {
+  padding-top: 60px;
+  height: 100vh;
+  box-sizing: border-box;
+}

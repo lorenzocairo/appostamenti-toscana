@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient, User, Session } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
+import { BehaviorSubject, Observable } from 'rxjs';
 
 export interface Appostamento {
   id: number;
@@ -21,18 +22,278 @@ export interface MapBounds {
   west: number;
 }
 
+export interface UserProfile {
+  id: string;
+  email: string;
+  full_name?: string;
+  role: 'admin' | 'user' | 'pending';
+  approved: boolean;
+  approved_by?: string;
+  approved_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuthResponse {
+  user: User | null;
+  session: Session | null;
+  error?: any;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class SupabaseService {
   private supabase: SupabaseClient;
+  private currentUser$ = new BehaviorSubject<User | null>(null);
+  private currentProfile$ = new BehaviorSubject<UserProfile | null>(null);
 
   constructor() {
     this.supabase = createClient(
       environment.supabase.url,
       environment.supabase.anonKey
     );
+
+    // Check for existing session on init
+    this.supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) {
+        this.currentUser$.next(data.session.user);
+        this.loadUserProfile(data.session.user.id);
+      }
+    });
+
+    // Listen for auth state changes
+    this.supabase.auth.onAuthStateChange((_event, session) => {
+      this.currentUser$.next(session?.user || null);
+      if (session?.user) {
+        this.loadUserProfile(session.user.id);
+      } else {
+        this.currentProfile$.next(null);
+      }
+    });
   }
+
+  // Observable to get current user
+  get user$(): Observable<User | null> {
+    return this.currentUser$.asObservable();
+  }
+
+  // Observable to get current user profile
+  get profile$(): Observable<UserProfile | null> {
+    return this.currentProfile$.asObservable();
+  }
+
+  // Get current user synchronously
+  get currentUser(): User | null {
+    return this.currentUser$.value;
+  }
+
+  // Get current profile synchronously
+  get currentProfile(): UserProfile | null {
+    return this.currentProfile$.value;
+  }
+
+  /**
+   * Load user profile from database
+   */
+  private async loadUserProfile(userId: string): Promise<void> {
+    const { data, error } = await this.supabase
+      .from('user_profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    if (error) {
+      console.error('Error loading user profile:', error);
+      this.currentProfile$.next(null);
+      return;
+    }
+
+    this.currentProfile$.next(data);
+  }
+
+  // ============= AUTHENTICATION METHODS =============
+
+  /**
+   * Sign up with email and password
+   */
+  async signUp(email: string, password: string, fullName?: string): Promise<AuthResponse> {
+    const { data, error } = await this.supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName
+        }
+      }
+    });
+
+    return {
+      user: data.user,
+      session: data.session,
+      error
+    };
+  }
+
+  /**
+   * Sign in with email and password
+   */
+  async signIn(email: string, password: string): Promise<AuthResponse> {
+    const { data, error } = await this.supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    return {
+      user: data.user,
+      session: data.session,
+      error
+    };
+  }
+
+  /**
+   * Sign out current user
+   */
+  async signOut(): Promise<void> {
+    const { error } = await this.supabase.auth.signOut();
+    if (error) {
+      console.error('Error signing out:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Send password reset email
+   */
+  async resetPassword(email: string): Promise<{ error?: any }> {
+    const { error } = await this.supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`
+    });
+
+    return { error };
+  }
+
+  /**
+   * Update user password
+   */
+  async updatePassword(newPassword: string): Promise<{ error?: any }> {
+    const { error } = await this.supabase.auth.updateUser({
+      password: newPassword
+    });
+
+    return { error };
+  }
+
+  /**
+   * Check if current user is approved
+   */
+  isUserApproved(): boolean {
+    const profile = this.currentProfile$.value;
+    return profile?.approved === true;
+  }
+
+  /**
+   * Check if current user is admin
+   */
+  isUserAdmin(): boolean {
+    const profile = this.currentProfile$.value;
+    return profile?.role === 'admin' && profile?.approved === true;
+  }
+
+  // ============= ADMIN METHODS =============
+
+  /**
+   * Get all pending users (admin only)
+   */
+  async getPendingUsers(): Promise<UserProfile[]> {
+    const { data, error } = await this.supabase
+      .from('user_profiles')
+      .select('*')
+      .eq('approved', false)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching pending users:', error);
+      throw error;
+    }
+
+    return data || [];
+  }
+
+  /**
+   * Get all users (admin only)
+   */
+  async getAllUsers(): Promise<UserProfile[]> {
+    const { data, error } = await this.supabase
+      .from('user_profiles')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching all users:', error);
+      throw error;
+    }
+
+    return data || [];
+  }
+
+  /**
+   * Approve a user (admin only)
+   */
+  async approveUser(userId: string): Promise<void> {
+    const adminId = this.currentUser?.id;
+
+    if (!adminId) {
+      throw new Error('No admin user logged in');
+    }
+
+    const { error } = await this.supabase
+      .from('user_profiles')
+      .update({
+        approved: true,
+        role: 'user',
+        approved_by: adminId,
+        approved_at: new Date().toISOString()
+      })
+      .eq('id', userId);
+
+    if (error) {
+      console.error('Error approving user:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Reject/delete a user (admin only)
+   */
+  async rejectUser(userId: string): Promise<void> {
+    const { error } = await this.supabase
+      .from('user_profiles')
+      .delete()
+      .eq('id', userId);
+
+    if (error) {
+      console.error('Error rejecting user:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update user role (admin only)
+   */
+  async updateUserRole(userId: string, role: 'admin' | 'user' | 'pending'): Promise<void> {
+    const { error } = await this.supabase
+      .from('user_profiles')
+      .update({ role })
+      .eq('id', userId);
+
+    if (error) {
+      console.error('Error updating user role:', error);
+      throw error;
+    }
+  }
+
+  // ============= APPOSTAMENTI METHODS =============
 
   /**
    * Fetch appostamenti within the visible map bounds
