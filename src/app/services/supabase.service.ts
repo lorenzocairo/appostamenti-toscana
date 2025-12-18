@@ -40,6 +40,27 @@ export interface AuthResponse {
   error?: any;
 }
 
+export interface Controllo {
+  id: string;
+  appostamento_id: number;
+  data: string;
+  agente_id: string;
+  agente_email: string;
+  agente_nome?: string;
+  note?: string;
+  created_at: string;
+  updated_at: string;
+  images?: ControlloImage[];
+}
+
+export interface ControlloImage {
+  id: string;
+  controllo_id: string;
+  storage_path: string;
+  url: string;
+  created_at: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -274,6 +295,135 @@ export class SupabaseService {
 
     if (error) {
       console.error('Error rejecting user:', error);
+      throw error;
+    }
+  }
+
+  // ============= CONTROLLI METHODS =============
+
+  /**
+   * Get all controlli for an appostamento
+   */
+  async getControlliByAppostamento(appostamentoId: number): Promise<Controllo[]> {
+    const { data, error } = await this.supabase
+      .from('controlli')
+      .select(`
+        *,
+        images:controlli_images(*)
+      `)
+      .eq('appostamento_id', appostamentoId)
+      .order('data', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching controlli:', error);
+      throw error;
+    }
+
+    return data || [];
+  }
+
+  /**
+   * Create a new controllo
+   */
+  async createControllo(appostamentoId: number, data: string, note?: string): Promise<Controllo> {
+    const user = this.currentUser;
+    const profile = this.currentProfile;
+
+    if (!user || !profile) {
+      throw new Error('User not logged in');
+    }
+
+    const { data: controllo, error } = await this.supabase
+      .from('controlli')
+      .insert({
+        appostamento_id: appostamentoId,
+        data,
+        agente_id: user.id,
+        agente_email: profile.email,
+        agente_nome: profile.full_name,
+        note
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating controllo:', error);
+      throw error;
+    }
+
+    return controllo;
+  }
+
+  /**
+   * Upload image for controllo
+   */
+  async uploadControlloImage(controlloId: string, file: File): Promise<ControlloImage> {
+    const user = this.currentUser;
+    if (!user) {
+      throw new Error('User not logged in');
+    }
+
+    // Create unique file path
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Math.random()}.${fileExt}`;
+    const filePath = `${user.id}/${controlloId}/${fileName}`;
+
+    // Upload to storage
+    const { error: uploadError } = await this.supabase.storage
+      .from('controlli-images')
+      .upload(filePath, file);
+
+    if (uploadError) {
+      console.error('Error uploading image:', uploadError);
+      throw uploadError;
+    }
+
+    // Get public URL
+    const { data: urlData } = this.supabase.storage
+      .from('controlli-images')
+      .getPublicUrl(filePath);
+
+    // Save reference in database
+    const { data, error } = await this.supabase
+      .from('controlli_images')
+      .insert({
+        controllo_id: controlloId,
+        storage_path: filePath,
+        url: urlData.publicUrl
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error saving image reference:', error);
+      throw error;
+    }
+
+    return data;
+  }
+
+  /**
+   * Delete controllo image
+   */
+  async deleteControlloImage(imageId: string, storagePath: string): Promise<void> {
+    // Delete from storage
+    const { error: storageError } = await this.supabase.storage
+      .from('controlli-images')
+      .remove([storagePath]);
+
+    if (storageError) {
+      console.error('Error deleting image from storage:', storageError);
+      throw storageError;
+    }
+
+    // Delete from database
+    const { error } = await this.supabase
+      .from('controlli_images')
+      .delete()
+      .eq('id', imageId);
+
+    if (error) {
+      console.error('Error deleting image reference:', error);
       throw error;
     }
   }

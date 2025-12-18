@@ -1,6 +1,8 @@
 import { Component, OnInit, OnDestroy, AfterViewInit, inject } from '@angular/core';
 import * as L from 'leaflet';
+import { MatDialog } from '@angular/material/dialog';
 import { SupabaseService, Appostamento } from '../services/supabase.service';
+import { ControlliDialog } from '../controlli-dialog/controlli-dialog';
 
 @Component({
   selector: 'app-map',
@@ -10,6 +12,7 @@ import { SupabaseService, Appostamento } from '../services/supabase.service';
 })
 export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   private supabaseService = inject(SupabaseService);
+  private dialog = inject(MatDialog);
   private map?: L.Map;
   private userMarker?: L.Marker;
   private markersLayer?: L.LayerGroup;
@@ -175,7 +178,32 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
 
         const leafletMarker = L.marker([marker.lat, marker.lon], { icon });
         leafletMarker.addTo(this.markersLayer!);
-        leafletMarker.bindPopup(`${marker.tabella_rt}<br><small>${marker.tipologia}</small>`);
+
+        // Create popup content with button
+        const popupContent = `
+          <div style="text-align: center;">
+            <strong>${marker.tabella_rt}</strong><br>
+            <small>${marker.tipologia}</small><br>
+            <button
+              id="controlli-btn-${marker.id}"
+              style="margin-top: 8px; padding: 6px 12px; background: #3f51b5; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">
+              Visualizza Controlli
+            </button>
+          </div>
+        `;
+
+        leafletMarker.bindPopup(popupContent);
+
+        // Add click event to button after popup opens
+        leafletMarker.on('popupopen', () => {
+          const btn = document.getElementById(`controlli-btn-${marker.id}`);
+          if (btn) {
+            btn.onclick = (e) => {
+              e.stopPropagation();
+              this.openControlliDialog(marker);
+            };
+          }
+        });
       });
 
       console.log(`Loaded ${visibleMarkers.length} appostamenti from Supabase (visible in viewport, zoom: ${zoom})`);
@@ -266,5 +294,16 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       alert('Il tuo browser non supporta la geolocalizzazione.');
     }
+  }
+
+  private openControlliDialog(appostamento: Appostamento): void {
+    this.dialog.open(ControlliDialog, {
+      width: '600px',
+      maxWidth: '90vw',
+      data: {
+        appostamentoId: appostamento.id,
+        appostamentoNome: appostamento.tabella_rt
+      }
+    });
   }
 }

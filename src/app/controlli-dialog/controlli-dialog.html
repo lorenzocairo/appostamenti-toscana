@@ -1,0 +1,115 @@
+<h2 mat-dialog-title>Controlli - {{ data.appostamentoNome }}</h2>
+
+<mat-dialog-content>
+  @if (isLoading) {
+    <div class="loading-container">
+      <mat-spinner></mat-spinner>
+      <p>Caricamento controlli...</p>
+    </div>
+  } @else {
+    @if (controlli.length === 0 && !showForm) {
+      <div class="empty-state">
+        <mat-icon>assignment</mat-icon>
+        <p>Nessun controllo effettuato</p>
+      </div>
+    }
+
+    @for (controllo of controlli; track controllo.id) {
+      <mat-card class="controllo-card">
+        <mat-card-header>
+          <mat-card-title>{{ formatDate(controllo.data) }}</mat-card-title>
+          <mat-card-subtitle>Agente: {{ controllo.agente_nome || controllo.agente_email }}</mat-card-subtitle>
+        </mat-card-header>
+
+        <mat-card-content>
+          @if (controllo.note) {
+            <p class="note">{{ controllo.note }}</p>
+          }
+
+          @if (controllo.images && controllo.images.length > 0) {
+            <div class="images-grid">
+              @for (image of controllo.images; track image.id) {
+                <div class="image-container">
+                  <img [src]="image.url" [alt]="'Immagine controllo ' + formatDate(controllo.data)" />
+                  <button
+                    mat-icon-button
+                    class="delete-image-btn"
+                    (click)="deleteImage(controllo, image)"
+                    color="warn">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+
+    @if (showForm) {
+      <mat-card class="new-controllo-form">
+        <mat-card-content>
+          <h3>Nuovo Controllo</h3>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Data controllo</mat-label>
+            <input matInput [matDatepicker]="picker" [(ngModel)]="newControlloData" required>
+            <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Note</mat-label>
+            <textarea
+              matInput
+              [(ngModel)]="newControlloNote"
+              rows="4"
+              placeholder="Aggiungi eventuali note..."></textarea>
+          </mat-form-field>
+
+          <div class="file-upload">
+            <input
+              type="file"
+              #fileInput
+              (change)="onFileSelected($event)"
+              multiple
+              accept="image/*"
+              style="display: none;">
+            <button mat-stroked-button (click)="fileInput.click()">
+              <mat-icon>add_photo_alternate</mat-icon>
+              Aggiungi immagini
+            </button>
+            @if (selectedFiles.length > 0) {
+              <p class="selected-files">{{ selectedFiles.length }} file selezionati</p>
+            }
+          </div>
+        </mat-card-content>
+
+        <mat-card-actions align="end">
+          <button mat-button (click)="showForm = false" [disabled]="isSaving">Annulla</button>
+          <button
+            mat-raised-button
+            color="primary"
+            (click)="saveControllo()"
+            [disabled]="isSaving">
+            @if (isSaving) {
+              <mat-spinner diameter="20"></mat-spinner>
+            } @else {
+              Salva
+            }
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (!showForm && !isLoading) {
+    <button mat-raised-button color="accent" (click)="showForm = true">
+      <mat-icon>add</mat-icon>
+      Nuovo Controllo
+    </button>
+  }
+  <button mat-button (click)="close()">Chiudi</button>
+</mat-dialog-actions>
