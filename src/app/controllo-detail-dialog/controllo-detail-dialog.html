@@ -1,0 +1,60 @@
+<h2 mat-dialog-title>Dettaglio Controllo</h2>
+
+<mat-dialog-content>
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>{{ formatDate(controllo.data) }}</mat-card-title>
+      <mat-card-subtitle>
+        Agenti:
+        @if (controllo.agenti && controllo.agenti.length > 0) {
+          @for (agente of controllo.agenti; track agente.id; let last = $last) {
+            {{ agente.agente_nome || agente.agente_email }}@if (!last) {, }
+          }
+        } @else {
+          {{ controllo.agente_nome || controllo.agente_email }}
+        }
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      @if (controllo.note) {
+        <div class="section">
+          <h3>Note</h3>
+          <p class="note">{{ controllo.note }}</p>
+        </div>
+      }
+
+      @if (controllo.images && controllo.images.length > 0) {
+        <div class="section">
+          <h3>Immagini</h3>
+          <div class="images-grid">
+            @for (image of controllo.images; track image.id) {
+              <div class="image-container">
+                <img [src]="image.url" [alt]="'Immagine controllo ' + formatDate(controllo.data)" />
+                @if (canDeleteControllo()) {
+                  <button
+                    mat-icon-button
+                    class="delete-image-btn"
+                    (click)="deleteImage(image)"
+                    color="warn">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </mat-card-content>
+  </mat-card>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (canDeleteControllo()) {
+    <button mat-button color="warn" (click)="deleteControllo()">
+      <mat-icon>delete</mat-icon>
+      Elimina Controllo
+    </button>
+  }
+  <button mat-button (click)="close()">Chiudi</button>
+</mat-dialog-actions>
