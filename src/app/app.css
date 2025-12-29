@@ -7,7 +7,13 @@
 }
 
 .with-header {
-  padding-top: 60px;
+  padding-top: 64px;
   height: 100vh;
   box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .with-header {
+    padding-top: 90px;
+  }
 }
