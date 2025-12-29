@@ -40,6 +40,15 @@ export interface AuthResponse {
   error?: any;
 }
 
+export interface ControlloAgente {
+  id: string;
+  controllo_id: string;
+  agente_id: string;
+  agente_email: string;
+  agente_nome?: string;
+  created_at: string;
+}
+
 export interface Controllo {
   id: string;
   appostamento_id: number;
@@ -51,6 +60,7 @@ export interface Controllo {
   created_at: string;
   updated_at: string;
   images?: ControlloImage[];
+  agenti?: ControlloAgente[];
 }
 
 export interface ControlloImage {
@@ -302,6 +312,24 @@ export class SupabaseService {
   // ============= CONTROLLI METHODS =============
 
   /**
+   * Get approved users (for agent selection)
+   */
+  async getApprovedUsers(): Promise<UserProfile[]> {
+    const { data, error } = await this.supabase
+      .from('user_profiles')
+      .select('*')
+      .eq('approved', true)
+      .order('full_name', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching users:', error);
+      throw error;
+    }
+
+    return data || [];
+  }
+
+  /**
    * Get all controlli for an appostamento
    */
   async getControlliByAppostamento(appostamentoId: number): Promise<Controllo[]> {
@@ -309,7 +337,8 @@ export class SupabaseService {
       .from('controlli')
       .select(`
         *,
-        images:controlli_images(*)
+        images:controlli_images(*),
+        agenti:controlli_agenti(*)
       `)
       .eq('appostamento_id', appostamentoId)
       .order('data', { ascending: false });
@@ -323,9 +352,14 @@ export class SupabaseService {
   }
 
   /**
-   * Create a new controllo
+   * Create a new controllo with multiple agents
    */
-  async createControllo(appostamentoId: number, data: string, note?: string): Promise<Controllo> {
+  async createControllo(
+    appostamentoId: number,
+    data: string,
+    agentiIds: string[],
+    note?: string
+  ): Promise<Controllo> {
     const user = this.currentUser;
     const profile = this.currentProfile;
 
@@ -333,6 +367,7 @@ export class SupabaseService {
       throw new Error('User not logged in');
     }
 
+    // Create the controllo (keep agente_id as creator for backward compatibility)
     const { data: controllo, error } = await this.supabase
       .from('controlli')
       .insert({
@@ -349,6 +384,36 @@ export class SupabaseService {
     if (error) {
       console.error('Error creating controllo:', error);
       throw error;
+    }
+
+    // Add all agents to controlli_agenti
+    if (agentiIds.length > 0) {
+      // Get user profiles for selected agents
+      const { data: profiles, error: profilesError } = await this.supabase
+        .from('user_profiles')
+        .select('*')
+        .in('id', agentiIds);
+
+      if (profilesError) {
+        console.error('Error fetching agent profiles:', profilesError);
+        throw profilesError;
+      }
+
+      const agentiData = profiles?.map(p => ({
+        controllo_id: controllo.id,
+        agente_id: p.id,
+        agente_email: p.email,
+        agente_nome: p.full_name
+      })) || [];
+
+      const { error: agentiError } = await this.supabase
+        .from('controlli_agenti')
+        .insert(agentiData);
+
+      if (agentiError) {
+        console.error('Error adding agents to controllo:', agentiError);
+        throw agentiError;
+      }
     }
 
     return controllo;

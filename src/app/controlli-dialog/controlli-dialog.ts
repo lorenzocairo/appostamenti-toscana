@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +12,11 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
-import { SupabaseService, Controllo, ControlloImage } from '../services/supabase.service';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatChipsModule } from '@angular/material/chips';
+import { SupabaseService, Controllo, ControlloImage, UserProfile } from '../services/supabase.service';
+import { Observable } from 'rxjs';
+import { map, startWith } from 'rxjs/operators';
 
 export interface ControlliDialogData {
   appostamentoId: number;
@@ -24,6 +28,7 @@ export interface ControlliDialogData {
   imports: [
     CommonModule,
     FormsModule,
+    ReactiveFormsModule,
     MatDialogModule,
     MatButtonModule,
     MatIconModule,
@@ -34,7 +39,9 @@ export interface ControlliDialogData {
     MatNativeDateModule,
     MatProgressSpinnerModule,
     MatCardModule,
-    MatDividerModule
+    MatDividerModule,
+    MatAutocompleteModule,
+    MatChipsModule
   ],
   templateUrl: './controlli-dialog.html',
   styleUrl: './controlli-dialog.css',
@@ -55,8 +62,71 @@ export class ControlliDialog implements OnInit {
   newControlloNote = '';
   selectedFiles: File[] = [];
 
+  // Agent selection
+  allUsers: UserProfile[] = [];
+  selectedAgenti: UserProfile[] = [];
+  agentControl = new FormControl('');
+  filteredUsers!: Observable<UserProfile[]>;
+
   async ngOnInit(): Promise<void> {
     await this.loadControlli();
+    await this.loadUsers();
+    this.addCurrentUserAsDefaultAgent();
+    this.setupAutocomplete();
+  }
+
+  async loadUsers(): Promise<void> {
+    try {
+      this.allUsers = await this.supabaseService.getApprovedUsers();
+    } catch (error) {
+      console.error('Error loading users:', error);
+    }
+  }
+
+  addCurrentUserAsDefaultAgent(): void {
+    const currentProfile = this.supabaseService.currentProfile;
+    if (currentProfile && !this.selectedAgenti.find(a => a.id === currentProfile.id)) {
+      this.selectedAgenti.push(currentProfile);
+    }
+  }
+
+  isCurrentUser(userId: string): boolean {
+    return this.supabaseService.currentProfile?.id === userId;
+  }
+
+  setupAutocomplete(): void {
+    this.filteredUsers = this.agentControl.valueChanges.pipe(
+      startWith(''),
+      map(value => this._filterUsers(value || ''))
+    );
+  }
+
+  private _filterUsers(value: string | UserProfile): UserProfile[] {
+    // If value is an object (UserProfile), return empty array
+    if (typeof value === 'object') {
+      return [];
+    }
+
+    const filterValue = value.toLowerCase();
+    return this.allUsers.filter(user =>
+      !this.selectedAgenti.find(s => s.id === user.id) &&
+      ((user.full_name?.toLowerCase().includes(filterValue) || false) ||
+       user.email.toLowerCase().includes(filterValue))
+    );
+  }
+
+  addAgente(user: UserProfile): void {
+    if (!this.selectedAgenti.find(a => a.id === user.id)) {
+      this.selectedAgenti.push(user);
+      this.agentControl.setValue('');
+    }
+  }
+
+  removeAgente(user: UserProfile): void {
+    const index = this.selectedAgenti.findIndex(a => a.id === user.id);
+    if (index >= 0) {
+      this.selectedAgenti.splice(index, 1);
+    }
   }
 
   async loadControlli(): Promise<void> {
@@ -79,12 +149,19 @@ export class ControlliDialog implements OnInit {
   }
 
   async saveControllo(): Promise<void> {
+    if (this.selectedAgenti.length === 0) {
+      alert('Seleziona almeno un agente per il controllo');
+      return;
+    }
+
     this.isSaving = true;
     try {
-      // Create controllo
+      // Create controllo with agents
+      const agentiIds = this.selectedAgenti.map(a => a.id);
       const controllo = await this.supabaseService.createControllo(
         this.data.appostamentoId,
         this.newControlloData.toISOString(),
+        agentiIds,
         this.newControlloNote || undefined
       );
 
@@ -94,10 +171,7 @@ export class ControlliDialog implements OnInit {
       }
 
       // Reset form
-      this.newControlloData = new Date();
-      this.newControlloNote = '';
-      this.selectedFiles = [];
-      this.showForm = false;
+      this.resetForm();
 
       // Reload controlli
       await this.loadControlli();
@@ -107,6 +181,20 @@ export class ControlliDialog implements OnInit {
     } finally {
       this.isSaving = false;
     }
+  }
+
+  resetForm(): void {
+    this.newControlloData = new Date();
+    this.newControlloNote = '';
+    this.selectedFiles = [];
+    this.selectedAgenti = [];
+    this.agentControl.setValue('');
+    this.addCurrentUserAsDefaultAgent();
+    this.showForm = false;
+  }
+
+  cancelForm(): void {
+    this.resetForm();
   }
 
   async deleteImage(controllo: Controllo, image: ControlloImage): Promise<void> {

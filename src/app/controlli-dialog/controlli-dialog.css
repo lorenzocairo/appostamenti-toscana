@@ -81,6 +81,37 @@ mat-dialog-content {
   margin-bottom: 1rem;
 }
 
+.agenti-selection {
+  margin-bottom: 1.5rem;
+}
+
+.agenti-selection mat-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.agenti-selection mat-chip-grid {
+  margin-bottom: 0.5rem;
+}
+
+.current-user-chip {
+  background-color: #3f51b5 !important;
+  color: white !important;
+}
+
+.current-user-chip button {
+  color: white !important;
+}
+
+.current-user-badge {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
 .file-upload {
   margin: 1rem 0;
 }

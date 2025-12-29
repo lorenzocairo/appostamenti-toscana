@@ -18,7 +18,16 @@
       <mat-card class="controllo-card">
         <mat-card-header>
           <mat-card-title>{{ formatDate(controllo.data) }}</mat-card-title>
-          <mat-card-subtitle>Agente: {{ controllo.agente_nome || controllo.agente_email }}</mat-card-subtitle>
+          <mat-card-subtitle>
+            Agenti:
+            @if (controllo.agenti && controllo.agenti.length > 0) {
+              @for (agente of controllo.agenti; track agente.id; let last = $last) {
+                {{ agente.agente_nome || agente.agente_email }}@if (!last) {, }
+              }
+            } @else {
+              {{ controllo.agente_nome || controllo.agente_email }}
+            }
+          </mat-card-subtitle>
         </mat-card-header>
 
         <mat-card-content>
@@ -69,6 +78,42 @@
             <mat-datepicker #picker></mat-datepicker>
           </mat-form-field>
 
+          <div class="agenti-selection">
+            <mat-label>Agenti (richiesto)</mat-label>
+            <mat-chip-grid #chipGrid>
+              @for (agente of selectedAgenti; track agente.id) {
+                <mat-chip-row
+                  (removed)="removeAgente(agente)"
+                  [class.current-user-chip]="isCurrentUser(agente.id)">
+                  {{ agente.full_name }}
+                  @if (isCurrentUser(agente.id)) {
+                    <span class="current-user-badge">(Tu)</span>
+                  }
+                  <button matChipRemove>
+                    <mat-icon>cancel</mat-icon>
+                  </button>
+                </mat-chip-row>
+              }
+            </mat-chip-grid>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Cerca agente</mat-label>
+              <input
+                type="text"
+                matInput
+                [formControl]="agentControl"
+                [matAutocomplete]="auto"
+                placeholder="Digita il nome o l'email...">
+              <mat-autocomplete #auto="matAutocomplete" (optionSelected)="addAgente($event.option.value)">
+                @for (user of filteredUsers | async; track user.id) {
+                  <mat-option [value]="user">
+                    {{ user.full_name }} ({{ user.email }})
+                  </mat-option>
+                }
+              </mat-autocomplete>
+            </mat-form-field>
+          </div>
+
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Note</mat-label>
             <textarea
@@ -97,7 +142,7 @@
         </mat-card-content>
 
         <mat-card-actions align="end">
-          <button mat-button (click)="showForm = false" [disabled]="isSaving">Annulla</button>
+          <button mat-button (click)="cancelForm()" [disabled]="isSaving">Annulla</button>
           <button
             mat-raised-button
             color="primary"
