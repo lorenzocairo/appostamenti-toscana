@@ -31,18 +31,29 @@
               @for (image of controllo.images; track image.id) {
                 <div class="image-container">
                   <img [src]="image.url" [alt]="'Immagine controllo ' + formatDate(controllo.data)" />
-                  <button
-                    mat-icon-button
-                    class="delete-image-btn"
-                    (click)="deleteImage(controllo, image)"
-                    color="warn">
-                    <mat-icon>delete</mat-icon>
-                  </button>
+                  @if (canDeleteControllo(controllo)) {
+                    <button
+                      mat-icon-button
+                      class="delete-image-btn"
+                      (click)="deleteImage(controllo, image)"
+                      color="warn">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  }
                 </div>
               }
             </div>
           }
         </mat-card-content>
+
+        @if (canDeleteControllo(controllo)) {
+          <mat-card-actions align="end">
+            <button mat-button color="warn" (click)="deleteControllo(controllo)">
+              <mat-icon>delete</mat-icon>
+              Elimina Controllo
+            </button>
+          </mat-card-actions>
+        }
       </mat-card>
     }
 

@@ -123,6 +123,26 @@ export class ControlliDialog implements OnInit {
     }
   }
 
+  async deleteControllo(controllo: Controllo): Promise<void> {
+    if (!confirm('Vuoi eliminare questo controllo? Verranno eliminate anche tutte le immagini associate.')) {
+      return;
+    }
+
+    try {
+      await this.supabaseService.deleteControllo(controllo.id);
+      await this.loadControlli();
+    } catch (error) {
+      console.error('Error deleting controllo:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Errore durante l\'eliminazione del controllo';
+      alert(errorMessage);
+    }
+  }
+
+  canDeleteControllo(controllo: Controllo): boolean {
+    const currentUser = this.supabaseService.currentUser;
+    return currentUser?.id === controllo.agente_id;
+  }
+
   formatDate(dateString: string): string {
     return new Date(dateString).toLocaleDateString('it-IT', {
       year: 'numeric',

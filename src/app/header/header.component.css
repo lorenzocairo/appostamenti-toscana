@@ -18,6 +18,10 @@
 
 .user-menu-button {
   margin-left: 8px;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
 }
 
 .user-avatar {
@@ -31,6 +35,7 @@
   justify-content: center;
   font-weight: 600;
   font-size: 0.875rem;
+  line-height: 1;
 }
 
 .user-info {

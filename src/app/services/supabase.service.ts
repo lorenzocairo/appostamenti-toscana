@@ -429,6 +429,51 @@ export class SupabaseService {
   }
 
   /**
+   * Delete controllo (only if current user is the creator)
+   */
+  async deleteControllo(controlloId: string): Promise<void> {
+    const user = this.currentUser;
+    if (!user) {
+      throw new Error('User not logged in');
+    }
+
+    // First get the controllo to check ownership and get images
+    const { data: controllo, error: fetchError } = await this.supabase
+      .from('controlli')
+      .select('*, images:controlli_images(*)')
+      .eq('id', controlloId)
+      .single();
+
+    if (fetchError) {
+      console.error('Error fetching controllo:', fetchError);
+      throw fetchError;
+    }
+
+    // Check if current user is the creator
+    if (controllo.agente_id !== user.id) {
+      throw new Error('Non hai il permesso di eliminare questo controllo');
+    }
+
+    // Delete all images from storage and database
+    if (controllo.images && controllo.images.length > 0) {
+      for (const image of controllo.images) {
+        await this.deleteControlloImage(image.id, image.storage_path);
+      }
+    }
+
+    // Delete the controllo
+    const { error } = await this.supabase
+      .from('controlli')
+      .delete()
+      .eq('id', controlloId);
+
+    if (error) {
+      console.error('Error deleting controllo:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Update user role (admin only)
    */
   async updateUserRole(userId: string, role: 'admin' | 'user' | 'pending'): Promise<void> {
