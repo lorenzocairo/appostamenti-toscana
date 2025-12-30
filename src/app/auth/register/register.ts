@@ -17,7 +17,8 @@ export class Register {
   email = '';
   password = '';
   confirmPassword = '';
-  fullName = '';
+  nome = '';
+  cognome = '';
   errorMessage = '';
   isLoading = false;
   registrationSuccess = false;
@@ -46,7 +47,8 @@ export class Register {
       const { error } = await this.supabaseService.signUp(
         this.email,
         this.password,
-        this.fullName
+        this.nome,
+        this.cognome
       );
 
       if (error) {

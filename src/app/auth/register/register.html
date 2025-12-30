@@ -15,13 +15,25 @@
 
       <form (ngSubmit)="onRegister()">
         <div class="form-group">
-          <label for="fullName">Nome completo</label>
+          <label for="nome">Nome</label>
           <input
             type="text"
-            id="fullName"
-            name="fullName"
-            [(ngModel)]="fullName"
+            id="nome"
+            name="nome"
+            [(ngModel)]="nome"
             placeholder="Il tuo nome"
+            [disabled]="isLoading"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="cognome">Cognome</label>
+          <input
+            type="text"
+            id="cognome"
+            name="cognome"
+            [(ngModel)]="cognome"
+            placeholder="Il tuo cognome"
             [disabled]="isLoading"
           />
         </div>

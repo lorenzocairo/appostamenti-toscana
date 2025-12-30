@@ -93,11 +93,11 @@ export class AddControlloDialog implements OnInit {
     }
 
     const filterValue = value.toLowerCase();
-    return this.allUsers.filter(user =>
-      !this.selectedAgenti.find(s => s.id === user.id) &&
-      ((user.full_name?.toLowerCase().includes(filterValue) || false) ||
-       user.email.toLowerCase().includes(filterValue))
-    );
+    return this.allUsers.filter(user => {
+      const fullName = user.nome && user.cognome ? `${user.nome} ${user.cognome}`.toLowerCase() : '';
+      return !this.selectedAgenti.find(s => s.id === user.id) &&
+        (fullName.includes(filterValue) || user.email.toLowerCase().includes(filterValue));
+    });
   }
 
   addAgente(user: UserProfile): void {

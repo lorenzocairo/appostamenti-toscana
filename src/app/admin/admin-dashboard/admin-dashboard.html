@@ -60,7 +60,7 @@
                   @for (user of pendingUsers; track user.id) {
                     <tr>
                       <td>{{ user.email }}</td>
-                      <td>{{ user.full_name || '-' }}</td>
+                      <td>{{ user.nome && user.cognome ? user.nome + ' ' + user.cognome : '-' }}</td>
                       <td>{{ formatDate(user.created_at) }}</td>
                       <td class="actions">
                         <button
@@ -102,7 +102,7 @@
                 @for (user of allUsers; track user.id) {
                   <tr>
                     <td>{{ user.email }}</td>
-                    <td>{{ user.full_name || '-' }}</td>
+                    <td>{{ user.nome && user.cognome ? user.nome + ' ' + user.cognome : '-' }}</td>
                     <td>
                       <span class="badge" [ngClass]="getRoleBadgeClass(user.role)">
                         {{ user.role }}

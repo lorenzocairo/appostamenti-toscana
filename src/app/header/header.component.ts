@@ -25,12 +25,12 @@ export class HeaderComponent {
   get userInitials(): string {
     const profile = this.supabaseService.currentProfile;
 
-    if (profile?.full_name) {
-      const names = profile.full_name.trim().split(' ');
-      if (names.length >= 2) {
-        return (names[0][0] + names[names.length - 1][0]).toUpperCase();
-      }
-      return profile.full_name.substring(0, 2).toUpperCase();
+    if (profile?.nome && profile?.cognome) {
+      return (profile.nome[0] + profile.cognome[0]).toUpperCase();
+    }
+
+    if (profile?.nome) {
+      return profile.nome.substring(0, 2).toUpperCase();
     }
 
     if (profile?.email) {
@@ -38,6 +38,14 @@ export class HeaderComponent {
     }
 
     return 'U';
+  }
+
+  get userName(): string {
+    const profile = this.supabaseService.currentProfile;
+    if (profile?.nome && profile?.cognome) {
+      return `${profile.nome} ${profile.cognome}`;
+    }
+    return profile?.email || '';
   }
 
   get userEmail(): string {

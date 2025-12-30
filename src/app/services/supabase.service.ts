@@ -25,7 +25,8 @@ export interface MapBounds {
 export interface UserProfile {
   id: string;
   email: string;
-  full_name?: string;
+  nome?: string;
+  cognome?: string;
   role: 'admin' | 'user' | 'pending';
   approved: boolean;
   approved_by?: string;
@@ -148,13 +149,14 @@ export class SupabaseService {
   /**
    * Sign up with email and password
    */
-  async signUp(email: string, password: string, fullName?: string): Promise<AuthResponse> {
+  async signUp(email: string, password: string, nome?: string, cognome?: string): Promise<AuthResponse> {
     const { data, error } = await this.supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
-          full_name: fullName
+          nome,
+          cognome
         }
       }
     });
@@ -319,7 +321,7 @@ export class SupabaseService {
       .from('user_profiles')
       .select('*')
       .eq('approved', true)
-      .order('full_name', { ascending: true });
+      .order('cognome', { ascending: true });
 
     if (error) {
       console.error('Error fetching users:', error);
@@ -375,7 +377,7 @@ export class SupabaseService {
         data,
         agente_id: user.id,
         agente_email: profile.email,
-        agente_nome: profile.full_name,
+        agente_nome: profile.nome && profile.cognome ? `${profile.nome} ${profile.cognome}` : undefined,
         note
       })
       .select()
@@ -403,7 +405,7 @@ export class SupabaseService {
         controllo_id: controllo.id,
         agente_id: p.id,
         agente_email: p.email,
-        agente_nome: p.full_name
+        agente_nome: p.nome && p.cognome ? `${p.nome} ${p.cognome}` : undefined
       })) || [];
 
       const { error: agentiError } = await this.supabase

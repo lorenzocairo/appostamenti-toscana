@@ -15,7 +15,7 @@
         <mat-chip-row
           (removed)="removeAgente(agente)"
           [class.current-user-chip]="isCurrentUser(agente.id)">
-          {{ agente.full_name }}
+          {{ agente.nome && agente.cognome ? agente.nome + ' ' + agente.cognome : agente.email }}
           @if (isCurrentUser(agente.id)) {
             <span class="current-user-badge">(Tu)</span>
           }
@@ -37,7 +37,7 @@
       <mat-autocomplete #auto="matAutocomplete" (optionSelected)="addAgente($event.option.value)">
         @for (user of filteredUsers | async; track user.id) {
           <mat-option [value]="user">
-            {{ user.full_name }} ({{ user.email }})
+            {{ user.nome && user.cognome ? user.nome + ' ' + user.cognome : user.email }} ({{ user.email }})
           </mat-option>
         }
       </mat-autocomplete>
