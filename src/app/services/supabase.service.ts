@@ -47,6 +47,7 @@ export interface ControlloAgente {
   agente_id: string;
   agente_email: string;
   agente_nome?: string;
+  agente_cognome?: string;
   created_at: string;
 }
 
@@ -57,6 +58,7 @@ export interface Controllo {
   agente_id: string;
   agente_email: string;
   agente_nome?: string;
+  agente_cognome?: string;
   note?: string;
   created_at: string;
   updated_at: string;
@@ -377,7 +379,8 @@ export class SupabaseService {
         data,
         agente_id: user.id,
         agente_email: profile.email,
-        agente_nome: profile.nome && profile.cognome ? `${profile.nome} ${profile.cognome}` : undefined,
+        agente_nome: profile.nome,
+        agente_cognome: profile.cognome,
         note
       })
       .select()
@@ -405,7 +408,8 @@ export class SupabaseService {
         controllo_id: controllo.id,
         agente_id: p.id,
         agente_email: p.email,
-        agente_nome: p.nome && p.cognome ? `${p.nome} ${p.cognome}` : undefined
+        agente_nome: p.nome,
+        agente_cognome: p.cognome
       })) || [];
 
       const { error: agentiError } = await this.supabase
