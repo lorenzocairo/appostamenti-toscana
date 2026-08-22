@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { SupabaseService } from '../../services/supabase.service';
@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 export class Login {
   private supabaseService = inject(SupabaseService);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
   email = '';
   password = '';
@@ -53,6 +54,7 @@ export class Login {
       this.errorMessage = err.message || 'Errore durante il login';
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 }

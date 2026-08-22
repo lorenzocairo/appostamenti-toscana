@@ -20,6 +20,14 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/pending-approval/pending-approval').then(m => m.PendingApproval)
   },
   {
+    path: 'forgot-password',
+    loadComponent: () => import('./auth/forgot-password/forgot-password').then(m => m.ForgotPassword)
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./auth/reset-password/reset-password').then(m => m.ResetPassword)
+  },
+  {
     path: 'map',
     loadComponent: () => import('./map/map.component').then(m => m.MapComponent),
     canActivate: [authGuard]

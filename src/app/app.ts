@@ -36,7 +36,7 @@ export class App implements OnInit {
 
   private updateHeaderVisibility(): void {
     const currentUrl = this.router.url;
-    const publicRoutes = ['/login', '/register', '/pending-approval'];
+    const publicRoutes = ['/login', '/register', '/pending-approval', '/forgot-password', '/reset-password'];
 
     // Show header only if user is logged in and not on public routes
     this.showHeader = this.supabaseService.currentUser !== null &&

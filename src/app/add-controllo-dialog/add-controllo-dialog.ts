@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
@@ -44,6 +44,7 @@ export class AddControlloDialog implements OnInit {
   public dialogRef = inject(MatDialogRef<AddControlloDialog>);
   public data: AddControlloDialogData = inject(MAT_DIALOG_DATA);
   private supabaseService = inject(SupabaseService);
+  private cdr = inject(ChangeDetectorRef);
 
   isSaving = false;
   newControlloData = new Date();
@@ -148,6 +149,7 @@ export class AddControlloDialog implements OnInit {
       alert('Errore durante il salvataggio del controllo');
     } finally {
       this.isSaving = false;
+      this.cdr.detectChanges();
     }
   }
 

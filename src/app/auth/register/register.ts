@@ -69,11 +69,7 @@ export class Register {
       console.log('Identities check:', identities, 'length:', identities.length);
 
       if (!user || identities.length === 0) {
-        console.log('Email already registered - showing error');
         this.errorMessage = 'Questa email è già registrata nel sistema';
-        this.isLoading = false;
-        this.cdr.detectChanges();
-        console.log('Error message set:', this.errorMessage, 'isLoading:', this.isLoading);
         return;
       }
 
@@ -88,6 +84,7 @@ export class Register {
       this.errorMessage = err.message || 'Errore durante la registrazione';
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 }

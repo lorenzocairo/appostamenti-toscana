@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -27,6 +27,7 @@ export class ControlloDetailDialog {
   public dialogRef = inject(MatDialogRef<ControlloDetailDialog>);
   public data: ControlloDetailDialogData = inject(MAT_DIALOG_DATA);
   private supabaseService = inject(SupabaseService);
+  private cdr = inject(ChangeDetectorRef);
 
   get controllo(): Controllo {
     return this.data.controllo;
@@ -50,6 +51,7 @@ export class ControlloDetailDialog {
       if (index !== undefined && index >= 0 && this.controllo.images) {
         this.controllo.images.splice(index, 1);
       }
+      this.cdr.detectChanges();
     } catch (error) {
       console.error('Error deleting image:', error);
       alert('Errore durante l\'eliminazione dell\'immagine');
