@@ -17,9 +17,6 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   private userMarker?: L.Marker;
   private markersLayer?: L.LayerGroup;
   private moveEndTimeout?: number;
-  private colombacciIcon?: L.DivIcon;
-  private minutaSelvaggina?: L.DivIcon;
-  private acquaticiIcon?: L.DivIcon;
   private isLoading = false;
 
   ngOnInit(): void {
@@ -38,33 +35,82 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
       shadowSize: [41, 41]
     });
     L.Marker.prototype.options.icon = iconDefault;
+  }
 
-    // Create custom icons for different tipologie
-    // Colombacci - Blue circle
-    this.colombacciIcon = L.divIcon({
-      className: 'custom-marker',
-      html: '<div style="background-color: #2196F3; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.5);"></div>',
-      iconSize: [12, 12],
-      iconAnchor: [6, 6],
-      popupAnchor: [0, -6]
-    });
-
-    // Minuta selvaggina - Red square
-    this.minutaSelvaggina = L.divIcon({
-      className: 'custom-marker',
+  /**
+   * Shape + anchor point for a given tipologia (matches the original static icons)
+   */
+  private getShapeConfig(tipologia: string): { html: string; width: number; height: number; anchorX: number; anchorY: number } {
+    if (tipologia === 'colombacci') {
+      // Blue circle
+      return {
+        html: '<div style="background-color: #2196F3; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.5);"></div>',
+        width: 12, height: 12, anchorX: 6, anchorY: 6
+      };
+    } else if (tipologia === 'acquatici') {
+      // Green triangle
+      return {
+        html: '<div style="width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 14px solid #4CAF50; filter: drop-shadow(0 0 2px rgba(0,0,0,0.5));"></div>',
+        width: 16, height: 14, anchorX: 8, anchorY: 14
+      };
+    }
+    // Minuta selvaggina (default) - Red square
+    return {
       html: '<div style="background-color: #F44336; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.5);"></div>',
-      iconSize: [12, 12],
-      iconAnchor: [6, 6],
-      popupAnchor: [0, -6]
-    });
+      width: 12, height: 12, anchorX: 6, anchorY: 6
+    };
+  }
 
-    // Acquatici - Green triangle
-    this.acquaticiIcon = L.divIcon({
+  /**
+   * Build a marker icon. When controllato, a larger yellow circle is drawn
+   * behind the shape (centered on the same anchor point), so the shape
+   * overlaps it instead of stacking below it.
+   */
+  private buildMarkerIcon(tipologia: string, controllato: boolean): L.DivIcon {
+    const shape = this.getShapeConfig(tipologia);
+
+    if (!controllato) {
+      return L.divIcon({
+        className: 'custom-marker',
+        html: shape.html,
+        iconSize: [shape.width, shape.height],
+        iconAnchor: [shape.anchorX, shape.anchorY],
+        popupAnchor: [0, -shape.anchorY]
+      });
+    }
+
+    // Circle is centered on the shape's own anchor point, then the bounding
+    // box is expanded to fit both the shape and the circle
+    const circleDiameter = 20;
+    const r = circleDiameter / 2;
+
+    const minX = Math.min(0, shape.anchorX - r);
+    const minY = Math.min(0, shape.anchorY - r);
+    const maxX = Math.max(shape.width, shape.anchorX + r);
+    const maxY = Math.max(shape.height, shape.anchorY + r);
+
+    const totalWidth = maxX - minX;
+    const totalHeight = maxY - minY;
+    const anchorX = shape.anchorX - minX;
+    const anchorY = shape.anchorY - minY;
+    const shapeLeft = -minX;
+    const shapeTop = -minY;
+    const circleLeft = shape.anchorX - r - minX;
+    const circleTop = shape.anchorY - r - minY;
+
+    const html = `
+      <div style="position: relative; width: ${totalWidth}px; height: ${totalHeight}px;">
+        <div style="position: absolute; left: ${circleLeft}px; top: ${circleTop}px; width: ${circleDiameter}px; height: ${circleDiameter}px; border-radius: 50%; background-color: #FFD600; border: 2px solid #212121; box-shadow: 0 0 3px rgba(0,0,0,0.8);"></div>
+        <div style="position: absolute; left: ${shapeLeft}px; top: ${shapeTop}px;">${shape.html}</div>
+      </div>
+    `;
+
+    return L.divIcon({
       className: 'custom-marker',
-      html: '<div style="width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 14px solid #4CAF50; filter: drop-shadow(0 0 2px rgba(0,0,0,0.5));"></div>',
-      iconSize: [16, 14],
-      iconAnchor: [8, 14],
-      popupAnchor: [0, -14]
+      html,
+      iconSize: [totalWidth, totalHeight],
+      iconAnchor: [anchorX, anchorY],
+      popupAnchor: [0, -anchorY]
     });
   }
 
@@ -164,17 +210,14 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
       // Fetch appostamenti from Supabase within the visible bounds
       const visibleMarkers = await this.supabaseService.getAppostamentiInBounds(bounds);
 
+      // Determine which of the visible appostamenti already have a controllo
+      const controlledIds = await this.supabaseService.getAppostamentiIdsConControlli(
+        visibleMarkers.map((marker: Appostamento) => marker.id)
+      );
+
       // Add only visible markers to the map
       visibleMarkers.forEach((marker: Appostamento) => {
-        // Select icon based on tipologia
-        let icon: L.DivIcon | undefined;
-        if (marker.tipologia === 'colombacci') {
-          icon = this.colombacciIcon;
-        } else if (marker.tipologia === 'minuta selvaggina') {
-          icon = this.minutaSelvaggina;
-        } else if (marker.tipologia === 'acquatici') {
-          icon = this.acquaticiIcon;
-        }
+        const icon = this.buildMarkerIcon(marker.tipologia, controlledIds.has(marker.id));
 
         const leafletMarker = L.marker([marker.lat, marker.lon], { icon });
         leafletMarker.addTo(this.markersLayer!);
@@ -184,6 +227,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
           <div style="text-align: center;">
             <strong>${marker.tabella_rt}</strong><br>
             <small>${marker.tipologia}</small><br>
+            ${controlledIds.has(marker.id) ? '<small style="color:#2e7d32;">✔ Già controllato</small><br>' : ''}
             <button
               id="controlli-btn-${marker.id}"
               style="margin-top: 8px; padding: 6px 12px; background: #3f51b5; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">
@@ -297,13 +341,18 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private openControlliDialog(appostamento: Appostamento): void {
-    this.dialog.open(ControlliDialog, {
+    const dialogRef = this.dialog.open(ControlliDialog, {
       width: '600px',
       maxWidth: '90vw',
       data: {
         appostamentoId: appostamento.id,
         appostamentoNome: appostamento.tabella_rt
       }
+    });
+
+    // Refresh markers when the dialog closes, in case controlli were added/removed
+    dialogRef.afterClosed().subscribe(() => {
+      this.loadVisibleAppostamenti();
     });
   }
 }

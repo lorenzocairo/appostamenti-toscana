@@ -584,6 +584,27 @@ export class SupabaseService {
   }
 
   /**
+   * Get the set of appostamento ids (among the given ones) that have at least one controllo
+   */
+  async getAppostamentiIdsConControlli(appostamentoIds: number[]): Promise<Set<number>> {
+    if (appostamentoIds.length === 0) {
+      return new Set();
+    }
+
+    const { data, error } = await this.supabase
+      .from('controlli')
+      .select('appostamento_id')
+      .in('appostamento_id', appostamentoIds);
+
+    if (error) {
+      console.error('Error fetching controlli status:', error);
+      throw error;
+    }
+
+    return new Set((data || []).map((row: { appostamento_id: number }) => row.appostamento_id));
+  }
+
+  /**
    * Get total count of appostamenti
    */
   async getTotalCount(): Promise<number> {
