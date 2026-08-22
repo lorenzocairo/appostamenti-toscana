@@ -17,3 +17,18 @@ html, body {
 body {
   font-family: Roboto, "Helvetica Neue", sans-serif;
 }
+
+.image-viewer-panel .mat-mdc-dialog-container {
+  --mdc-dialog-container-color: transparent;
+  box-shadow: none;
+}
+
+.image-viewer-panel .mdc-dialog__surface {
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.image-viewer-backdrop {
+  background: rgba(0, 0, 0, 0.85);
+}

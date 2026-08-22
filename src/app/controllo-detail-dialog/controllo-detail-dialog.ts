@@ -1,10 +1,10 @@
 import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatCardModule } from '@angular/material/card';
 import { SupabaseService, Controllo, ControlloImage } from '../services/supabase.service';
+import { ImageViewerDialog } from '../image-viewer-dialog/image-viewer-dialog';
 
 export interface ControlloDetailDialogData {
   controllo: Controllo;
@@ -17,8 +17,7 @@ export interface ControlloDetailDialogData {
     CommonModule,
     MatDialogModule,
     MatButtonModule,
-    MatIconModule,
-    MatCardModule
+    MatIconModule
   ],
   templateUrl: './controllo-detail-dialog.html',
   styleUrl: './controllo-detail-dialog.css',
@@ -28,9 +27,20 @@ export class ControlloDetailDialog {
   public data: ControlloDetailDialogData = inject(MAT_DIALOG_DATA);
   private supabaseService = inject(SupabaseService);
   private cdr = inject(ChangeDetectorRef);
+  private dialog = inject(MatDialog);
 
   get controllo(): Controllo {
     return this.data.controllo;
+  }
+
+  openImage(image: ControlloImage): void {
+    this.dialog.open(ImageViewerDialog, {
+      data: { imageUrl: image.url, alt: 'Immagine controllo ' + this.formatDate(this.controllo.data) },
+      panelClass: 'image-viewer-panel',
+      backdropClass: 'image-viewer-backdrop',
+      maxWidth: '100vw',
+      maxHeight: '100vh',
+    });
   }
 
   canDeleteControllo(): boolean {

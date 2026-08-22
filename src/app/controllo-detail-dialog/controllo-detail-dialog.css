@@ -1,3 +1,13 @@
+h2[mat-dialog-title] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.title-icon {
+  color: rgba(0, 0, 0, 0.54);
+}
+
 mat-dialog-content {
   max-height: 70vh;
   min-width: 500px;
@@ -12,23 +22,59 @@ mat-dialog-content {
   margin-top: 0;
 }
 
-.section h3 {
-  margin: 0 0 0.5rem 0;
-  font-size: 1rem;
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  color: rgba(0, 0, 0, 0.87);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.section-label mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.agenti-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.agente-chip {
+  padding: 0.3rem 0.75rem;
+  border-radius: 16px;
+  background: #e8eaf6;
+  color: #3f51b5;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .note {
   margin: 0;
   color: rgba(0, 0, 0, 0.87);
   white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.no-images {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgba(0, 0, 0, 0.4);
+  font-size: 0.875rem;
 }
 
 .images-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.75rem;
 }
 
 .image-container {
@@ -37,12 +83,40 @@ mat-dialog-content {
   border-radius: 8px;
   overflow: hidden;
   background: #f5f5f5;
+  cursor: pointer;
 }
 
 .image-container img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.image-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0);
+  color: transparent;
+  transition: all 0.2s ease;
+}
+
+.image-container:hover img {
+  transform: scale(1.05);
+}
+
+.image-container:hover .image-overlay {
+  background: rgba(0, 0, 0, 0.25);
+  color: white;
+}
+
+.image-overlay mat-icon {
+  font-size: 32px;
+  width: 32px;
+  height: 32px;
 }
 
 .delete-image-btn {
@@ -59,6 +133,6 @@ mat-dialog-content {
   }
 
   .images-grid {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   }
 }

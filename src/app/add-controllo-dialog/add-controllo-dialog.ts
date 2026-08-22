@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
@@ -40,7 +40,7 @@ export interface AddControlloDialogData {
   templateUrl: './add-controllo-dialog.html',
   styleUrl: './add-controllo-dialog.css',
 })
-export class AddControlloDialog implements OnInit {
+export class AddControlloDialog implements OnInit, OnDestroy {
   public dialogRef = inject(MatDialogRef<AddControlloDialog>);
   public data: AddControlloDialogData = inject(MAT_DIALOG_DATA);
   private supabaseService = inject(SupabaseService);
@@ -50,6 +50,7 @@ export class AddControlloDialog implements OnInit {
   newControlloData = new Date();
   newControlloNote = '';
   selectedFiles: File[] = [];
+  selectedFilePreviews: string[] = [];
 
   allUsers: UserProfile[] = [];
   selectedAgenti: UserProfile[] = [];
@@ -118,7 +119,23 @@ export class AddControlloDialog implements OnInit {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files) {
-      this.selectedFiles = Array.from(input.files);
+      for (const file of Array.from(input.files)) {
+        this.selectedFiles.push(file);
+        this.selectedFilePreviews.push(URL.createObjectURL(file));
+      }
+    }
+    input.value = '';
+  }
+
+  removeFile(index: number): void {
+    URL.revokeObjectURL(this.selectedFilePreviews[index]);
+    this.selectedFiles.splice(index, 1);
+    this.selectedFilePreviews.splice(index, 1);
+  }
+
+  ngOnDestroy(): void {
+    for (const preview of this.selectedFilePreviews) {
+      URL.revokeObjectURL(preview);
     }
   }
 

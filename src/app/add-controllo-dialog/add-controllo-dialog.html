@@ -1,15 +1,27 @@
-<h2 mat-dialog-title>Nuovo Controllo</h2>
+<h2 mat-dialog-title>
+  <mat-icon class="title-icon">add_task</mat-icon>
+  Nuovo Controllo
+</h2>
 
 <mat-dialog-content>
-  <mat-form-field appearance="outline" class="full-width">
-    <mat-label>Data controllo</mat-label>
-    <input matInput [matDatepicker]="picker" [(ngModel)]="newControlloData" required>
-    <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
-    <mat-datepicker #picker></mat-datepicker>
-  </mat-form-field>
+  <div class="section">
+    <div class="section-label">
+      <mat-icon>event</mat-icon>
+      <span>Data</span>
+    </div>
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Data controllo</mat-label>
+      <input matInput [matDatepicker]="picker" [(ngModel)]="newControlloData" required>
+      <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+      <mat-datepicker #picker></mat-datepicker>
+    </mat-form-field>
+  </div>
 
-  <div class="agenti-selection">
-    <mat-label>Agenti (richiesto)</mat-label>
+  <div class="section">
+    <div class="section-label">
+      <mat-icon>badge</mat-icon>
+      <span>Agenti (richiesto)</span>
+    </div>
     <mat-chip-grid #chipGrid>
       @for (agente of selectedAgenti; track agente.id) {
         <mat-chip-row
@@ -26,7 +38,7 @@
       }
     </mat-chip-grid>
 
-    <mat-form-field appearance="outline" class="full-width">
+    <mat-form-field appearance="outline" class="full-width agente-search">
       <mat-label>Cerca agente</mat-label>
       <input
         type="text"
@@ -44,16 +56,45 @@
     </mat-form-field>
   </div>
 
-  <mat-form-field appearance="outline" class="full-width">
-    <mat-label>Note</mat-label>
-    <textarea
-      matInput
-      [(ngModel)]="newControlloNote"
-      rows="4"
-      placeholder="Aggiungi eventuali note..."></textarea>
-  </mat-form-field>
+  <div class="section">
+    <div class="section-label">
+      <mat-icon>notes</mat-icon>
+      <span>Note</span>
+    </div>
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Note</mat-label>
+      <textarea
+        matInput
+        [(ngModel)]="newControlloNote"
+        rows="4"
+        placeholder="Aggiungi eventuali note..."></textarea>
+    </mat-form-field>
+  </div>
 
-  <div class="file-upload">
+  <div class="section">
+    <div class="section-label">
+      <mat-icon>photo_library</mat-icon>
+      <span>Immagini</span>
+    </div>
+
+    @if (selectedFiles.length > 0) {
+      <div class="images-grid">
+        @for (preview of selectedFilePreviews; track preview; let i = $index) {
+          <div class="image-container">
+            <img [src]="preview" alt="Anteprima immagine" />
+            <button
+              mat-icon-button
+              class="remove-image-btn"
+              (click)="removeFile(i)"
+              color="warn"
+              aria-label="Rimuovi immagine">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    }
+
     <input
       type="file"
       #fileInput
@@ -65,9 +106,6 @@
       <mat-icon>add_photo_alternate</mat-icon>
       Aggiungi immagini
     </button>
-    @if (selectedFiles.length > 0) {
-      <p class="selected-files">{{ selectedFiles.length }} file selezionati</p>
-    }
   </div>
 </mat-dialog-content>
 

@@ -1,0 +1,9 @@
+<button
+  mat-icon-button
+  class="close-btn"
+  (click)="close()"
+  aria-label="Chiudi">
+  <mat-icon>close</mat-icon>
+</button>
+
+<img [src]="data.imageUrl" [alt]="data.alt || 'Immagine controllo'" (click)="close()" />
