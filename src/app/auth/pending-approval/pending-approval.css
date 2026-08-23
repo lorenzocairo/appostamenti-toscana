@@ -1,68 +1,65 @@
-.pending-container {
+.auth-container {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  gap: 1.5rem;
+  background-color: #f5f7fa;
   padding: 1rem;
 }
 
-.pending-card {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-  padding: 3rem 2.5rem;
-  width: 100%;
-  max-width: 520px;
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgba(0, 0, 0, 0.87);
+}
+
+.brand-icon {
+  color: #3f51b5;
+}
+
+.brand-title {
+  font-size: 1.1rem;
+  font-weight: 500;
   text-align: center;
 }
 
-.icon {
-  font-size: 4rem;
-  margin-bottom: 1.5rem;
+.auth-card {
+  width: 100%;
+  max-width: 420px;
 }
 
-h1 {
-  margin: 0 0 1.5rem 0;
-  font-size: 1.75rem;
-  color: #333;
+.pending-card {
+  text-align: center;
+}
+
+.pending-icon {
+  font-size: 3rem;
+  width: 3rem;
+  height: 3rem;
+  color: #3f51b5;
+  margin-bottom: 1rem;
+}
+
+.pending-card h1 {
+  margin: 0 0 1rem 0;
+  font-size: 1.4rem;
+  color: rgba(0, 0, 0, 0.87);
 }
 
 .message {
-  margin: 0 0 1rem 0;
-  color: #555;
-  line-height: 1.6;
-  font-size: 1rem;
-}
-
-.message strong {
-  color: #667eea;
-}
-
-.info {
-  margin: 0 0 2rem 0;
-  color: #777;
+  margin: 0;
+  color: rgba(0, 0, 0, 0.6);
   line-height: 1.6;
   font-size: 0.95rem;
 }
 
+.message strong {
+  color: #3f51b5;
+}
+
 .actions {
-  margin-top: 2rem;
-}
-
-.btn-secondary {
-  padding: 0.75rem 2rem;
-  background: #f5f5f5;
-  color: #333;
-  border: 2px solid #e0e0e0;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-secondary:hover {
-  background: #e8e8e8;
-  border-color: #ccc;
+  margin-top: 1.5rem;
 }
